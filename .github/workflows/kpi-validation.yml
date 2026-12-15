@@ -1,0 +1,24 @@
+name: KPI validation
+on:
+  pull_request:
+  push:
+    branches: [main, 'test/verify-kpi-reproducibility']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test and reproduce published KPI outputs
+        run: |
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests -v
+          python src/analysis.py --input data/ops_tickets.csv --out /tmp/ops-baseline
+          for f in kpi_summary.csv sla_by_team.csv backlog_trend.csv backlog_by_owner.csv top_sla_breaches.csv sla_breach_drivers.csv executive_summary.md; do
+            diff -u "data/$f" "/tmp/ops-baseline/$f"
+          done
+          python src/analysis.py --input data/ops_tickets.csv --out /tmp/ops-policy --sla-policy config/sla_policy.json

@@ -241,7 +241,7 @@ def analyze_ops_data(input_path, output_dir, sla_policy_path=None):
     # -----------------------------
     top_sla_breaches = (
         df[df["breach_hours"] > 0]
-        .sort_values("breach_hours", ascending=False)
+        .sort_values(["breach_hours", "ticket_id"], ascending=[False, True])
         .head(10)
         [
             [
@@ -263,6 +263,7 @@ def analyze_ops_data(input_path, output_dir, sla_policy_path=None):
     first_backlog = backlog_trend.iloc[0]["backlog_count"] if not backlog_trend.empty else 0
     backlog_delta = latest_backlog - first_backlog
     top_breach = top_sla_breaches.iloc[0] if not top_sla_breaches.empty else None
+    top_breach_count = int((df["breach_hours"] == top_breach["breach_hours"]).sum()) if top_breach is not None else 0
 
     # -----------------------------
     # Export
@@ -285,6 +286,7 @@ def analyze_ops_data(input_path, output_dir, sla_policy_path=None):
         backlog_delta=backlog_delta,
         top_queue=top_queue,
         top_breach=top_breach,
+        top_breach_count=top_breach_count,
     )
 
     if not os.path.isfile(backlog_by_owner_path):
@@ -311,6 +313,7 @@ def write_executive_summary(
     backlog_delta,
     top_queue,
     top_breach,
+    top_breach_count=1,
 ):
     backlog_direction = "increased" if backlog_delta > 0 else "decreased" if backlog_delta < 0 else "stayed flat"
 
@@ -337,6 +340,11 @@ def write_executive_summary(
         individual_summary = (
             f"Ticket {top_breach['ticket_id']} in {top_breach['team']} ran "
             f"{top_breach['breach_hours']:.2f} hours over its {top_breach['priority']} priority target."
+        )
+
+    if top_breach is not None and top_breach_count > 1:
+        individual_summary += (
+            f" {top_breach_count} tickets share this maximum; the example is first by ticket ID."
         )
 
     lines = [
