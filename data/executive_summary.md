@@ -17,7 +17,7 @@ Shipment contributed 9,633.53 over-target hours (20.6% of the sample total). It 
 
 ## Largest individual SLA breach
 
-Ticket T040166 in Support ran 23.97 hours over its Low priority target.
+Ticket T009346 in Support ran 23.97 hours over its Low priority target. 2 tickets share this maximum; the example is first by ticket ID.
 
 ## Recommended action
 

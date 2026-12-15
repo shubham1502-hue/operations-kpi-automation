@@ -113,5 +113,21 @@ class SlaPolicyTests(unittest.TestCase):
         self.assertIn("Ticket S-1 in Support ran 100.00 hours", summary)
 
 
+    def test_tied_maximum_has_deterministic_ticket_order(self):
+        tickets = pd.DataFrame([
+            dict(ticket_id="T-2", team="Support", priority="Low", created_at="2026-01-01", resolved_at="2026-01-02", actual_resolution_hours=60, sla_target_hours=48, backlog_flag=0),
+            dict(ticket_id="T-1", team="Support", priority="Low", created_at="2026-01-01", resolved_at="2026-01-02", actual_resolution_hours=60, sla_target_hours=48, backlog_flag=0),
+        ])
+        with tempfile.TemporaryDirectory() as tmp:
+            input_path = Path(tmp) / "tickets.csv"
+            output_dir = Path(tmp) / "out"
+            tickets.to_csv(input_path, index=False)
+            analyze_ops_data(input_path=input_path, output_dir=output_dir)
+            top = pd.read_csv(output_dir / "top_sla_breaches.csv")
+            summary = (output_dir / "executive_summary.md").read_text()
+        self.assertEqual(top["ticket_id"].tolist(), ["T-1", "T-2"])
+        self.assertIn("2 tickets share this maximum", summary)
+
+
 if __name__ == "__main__":
     unittest.main()
